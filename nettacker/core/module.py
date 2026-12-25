@@ -96,7 +96,7 @@ class Module:
                 ):
                     del self.module_content["payloads"][index_payload]
                     index_payload -= 1
-                else:
+                elif payload["library"] in self.discovered_services:
                     index_step = 0
                     for step in copy.deepcopy(
                         self.module_content["payloads"][index_payload]["steps"]
