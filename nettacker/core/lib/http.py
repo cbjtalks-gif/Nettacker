@@ -214,6 +214,8 @@ class HttpEngine(BaseEngine):
             the result of self.process_conditions(...) for this step
         """
         if options["http_header"] is not None:
+            if sub_step.get("headers") is None:
+                sub_step["headers"] = {}
             for header in options["http_header"]:
                 key = get_http_header_key(header).strip()
                 value = get_http_header_value(header)
@@ -227,6 +229,8 @@ class HttpEngine(BaseEngine):
             sub_step["response"]["conditions"].get("iterative_response_match", None)
         )
         if options["user_agent"] == "random_user_agent":
+            if sub_step.get("headers") is None:
+                sub_step["headers"] = {}
             sub_step["headers"]["User-Agent"] = random.choice(options["user_agents"])
         del sub_step["method"]
         if "dependent_on_temp_event" in backup_response:
