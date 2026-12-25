@@ -75,3 +75,62 @@ def test_scan_target_completes_without_os_ex_ok(monkeypatch):
     fake_module.generate_loops.assert_called_once()
     fake_module.sort_loops.assert_called_once()
     fake_module.start.assert_called_once()
+
+
+def test_expand_targets_retains_discovered_subdomains_during_service_discovery(monkeypatch):
+    nettacker = _make_nettacker()
+    nettacker.arguments = SimpleNamespace(
+        targets=["example.com"],
+        scan_ip_range=False,
+        scan_subdomains=True,
+        ping_before_scan=False,
+        skip_service_discovery=False,
+        selected_modules=["http_status_scan"],
+        url_base_path="",
+    )
+
+    monkeypatch.setattr(nettacker, "start_scan", lambda scan_id: True)
+
+    def fake_find_events(target, module_name, scan_id):
+        if module_name == "subdomain_scan" and target == "example.com":
+            return ['{"response": {"conditions_results": {"content": ["api.example.com"]}}}']
+        if module_name == "port_scan" and target in {"example.com", "api.example.com"}:
+            return ['{"port": 80}']
+        return []
+
+    monkeypatch.setattr(app_module, "find_events", fake_find_events)
+
+    expanded = nettacker.expand_targets("scan-sub-port")
+
+    assert set(expanded) == {"example.com", "api.example.com"}
+    assert set(nettacker.arguments.targets) == {"example.com", "api.example.com"}
+
+
+def test_expand_targets_retains_discovered_subdomains_during_ping_before_scan(monkeypatch):
+    nettacker = _make_nettacker()
+    nettacker.arguments = SimpleNamespace(
+        targets=["example.com"],
+        scan_ip_range=False,
+        scan_subdomains=True,
+        ping_before_scan=True,
+        skip_service_discovery=True,
+        selected_modules=["http_status_scan"],
+        url_base_path="",
+    )
+
+    monkeypatch.setattr(nettacker, "start_scan", lambda scan_id: True)
+    monkeypatch.setattr(app_module.common_utils, "is_running_with_privileges", lambda: True)
+
+    def fake_find_events(target, module_name, scan_id):
+        if module_name == "subdomain_scan" and target == "example.com":
+            return ['{"response": {"conditions_results": {"content": ["sub.example.com"]}}}']
+        if module_name == "icmp_scan" and target == "sub.example.com":
+            return ['{"status": "alive"}']
+        return []
+
+    monkeypatch.setattr(app_module, "find_events", fake_find_events)
+
+    expanded = nettacker.expand_targets("scan-sub-icmp")
+
+    assert expanded == ["sub.example.com"]
+    assert nettacker.arguments.targets == ["sub.example.com"]

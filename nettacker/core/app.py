@@ -181,7 +181,9 @@ class Nettacker(ArgParser):
                 self.arguments.selected_modules = selected_modules
                 if "icmp_scan" in self.arguments.selected_modules:
                     self.arguments.selected_modules.remove("icmp_scan")
-                self.arguments.targets = self.filter_target_by_event(targets, scan_id, "icmp_scan")
+                self.arguments.targets = self.filter_target_by_event(
+                    self.arguments.targets, scan_id, "icmp_scan"
+                )
             else:
                 log.warn(_("icmp_need_root_access"))
                 if "icmp_scan" in self.arguments.selected_modules:
@@ -195,7 +197,9 @@ class Nettacker(ArgParser):
             self.arguments.selected_modules = selected_modules
             if "port_scan" in self.arguments.selected_modules:
                 self.arguments.selected_modules.remove("port_scan")
-            self.arguments.targets = self.filter_target_by_event(targets, scan_id, "port_scan")
+            self.arguments.targets = self.filter_target_by_event(
+                self.arguments.targets, scan_id, "port_scan"
+            )
             self.arguments.skip_service_discovery = False
         return list(set(self.arguments.targets))
 
